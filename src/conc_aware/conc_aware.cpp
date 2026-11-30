@@ -20,6 +20,7 @@
 #include <igl/opengl/glfw/background_window.h>
 #include <igl/opengl/glfw/Viewer.h>
 #include <imgui.h>
+#include <backends/imgui_impl_glfw.h>
 #define AddFontFromMemoryCompressedTTF(...) AddFontDefault()
 #include <igl/opengl/glfw/imgui/ImGuiMenu.h>
 #undef AddFontFromMemoryCompressedTTF
@@ -148,6 +149,54 @@ public:
     ImGui::End();
   }
 
+};
+
+// libigl forwards button events while polling GLFW, before ImGui's backend
+// polls and queues the current cursor position in NewFrame(). Queue position
+// first so Dear ImGui associates the click with the widget under the cursor.
+class InputOrderedImGuiPlugin : public igl::opengl::glfw::imgui::ImGuiPlugin
+{
+  CustomMenu &menu_;
+
+  bool cursor_over_menu() const
+  {
+    double mouse_x = 0.0;
+    double mouse_y = 0.0;
+    glfwGetCursorPos(viewer->window, &mouse_x, &mouse_y);
+    const float scale = menu_.menu_scaling();
+    const float panel_x = 180.0f * scale;
+    const float panel_y = 10.0f;
+    return mouse_x >= panel_x && mouse_x <= panel_x + 300.0f &&
+           mouse_y >= panel_y && mouse_y <= panel_y + 440.0f;
+  }
+
+public:
+  explicit InputOrderedImGuiPlugin(CustomMenu &menu) : menu_(menu) {}
+
+  bool mouse_move(int, int) override
+  {
+    double mouse_x = 0.0;
+    double mouse_y = 0.0;
+    glfwGetCursorPos(viewer->window, &mouse_x, &mouse_y);
+    ImGui::GetIO().AddMousePosEvent(static_cast<float>(mouse_x), static_cast<float>(mouse_y));
+    return false;
+  }
+
+  bool mouse_down(int button, int modifier) override
+  {
+    double mouse_x = 0.0;
+    double mouse_y = 0.0;
+    glfwGetCursorPos(viewer->window, &mouse_x, &mouse_y);
+    ImGui::GetIO().AddMousePosEvent(static_cast<float>(mouse_x), static_cast<float>(mouse_y));
+    ImGui_ImplGlfw_MouseButtonCallback(viewer->window, button, GLFW_PRESS, modifier);
+    return cursor_over_menu();
+  }
+
+  bool mouse_up(int button, int modifier) override
+  {
+    ImGui_ImplGlfw_MouseButtonCallback(viewer->window, button, GLFW_RELEASE, modifier);
+    return false;
+  }
 };
 
 int main (int argc, char ** argv){
@@ -815,7 +864,7 @@ int main (int argc, char ** argv){
 
     // Attach a custom menu
     CustomMenu menu;
-    igl::opengl::glfw::imgui::ImGuiPlugin imgui_plugin;
+    InputOrderedImGuiPlugin imgui_plugin(menu);
     imgui_plugin.widgets.push_back(&menu);
     viewer.plugins.push_back(&imgui_plugin);
 
