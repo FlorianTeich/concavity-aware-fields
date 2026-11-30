@@ -48,7 +48,7 @@ connIsConvex(const Eigen::Vector3f &source_centroid, const Eigen::Vector3f &targ
  * @param vertex_list
  * @param edge_list
  */
-void meshToGraph(pcl::PointCloud<pcl::PointNormal>::Ptr cloud, pcl::PolygonMeshPtr meshData, Graph &g,
+void meshToGraph(pcl::PointCloud<pcl::PointNormal>::Ptr cloud, pcl::PolygonMesh::Ptr meshData, Graph &g,
                  std::vector<boost::graph_traits<Graph>::vertex_descriptor> &vertex_list,
                  std::vector<boost::graph_traits<Graph>::edge_descriptor> &edge_list) {
     boost::graph_traits<Graph>::vertex_descriptor vertex_id;
@@ -809,7 +809,7 @@ MCPCSegment(Graph &g, int ransac_iterations, std::vector<boost::graph_traits<Gra
  * @param F
  * @param cloud
  */
-void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXd &V, Eigen::MatrixXd &F,
+void mesh2EigenAndCloud(pcl::PolygonMesh::Ptr &mesh, Eigen::MatrixXd &V, Eigen::MatrixXd &F,
                         pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud) {
     pcl::fromPCLPointCloud2(mesh->cloud, *cloud);
     V.resize(mesh->cloud.height * mesh->cloud.width, 3);
@@ -840,7 +840,7 @@ void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXd &V, Eigen::Ma
  * @param F
  * @param cloud
  */
-void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXf &V, Eigen::MatrixXf &F,
+void mesh2EigenAndCloud(pcl::PolygonMesh::Ptr &mesh, Eigen::MatrixXf &V, Eigen::MatrixXf &F,
                         pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud) {
     pcl::fromPCLPointCloud2(mesh->cloud, *cloud);
     V.resize(mesh->cloud.height * mesh->cloud.width, 3);
@@ -871,12 +871,12 @@ void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXf &V, Eigen::Ma
  */
 void smoothOutliers(Eigen::MatrixXf &PV1, int k) {
     Eigen::MatrixXf PP(PV1.size(), 1);
-    Eigen::MatrixXf PPJ(PV1.size(), 1);
+    Eigen::VectorXi PPJ(PV1.size());
     igl::sort(PV1, 1, true, PP, PPJ);
 
     for (int i = 0; i < k; i++) {
-        PV1(PPJ(i)) = PP(k);
-        PV1(PPJ(PV1.size() - i - 1)) = PP(PV1.size() - k - 1);
+        PV1(PPJ(i), 0) = PP(k);
+        PV1(PPJ(PV1.size() - i - 1), 0) = PP(PV1.size() - k - 1);
     }
 }
 
@@ -913,7 +913,7 @@ Eigen::MatrixXf normalizeCurvatureAndCopy(Eigen::MatrixXf &PV1) {
  * @param pc
  * @param inversion
  */
-void computeVertexNormals(pcl::PolygonMeshPtr &meshData, pcl::PointCloud<pcl::PointNormal>::Ptr &pc, bool inversion) {
+void computeVertexNormals(pcl::PolygonMesh::Ptr &meshData, pcl::PointCloud<pcl::PointNormal>::Ptr &pc, bool inversion) {
     pcl::fromPCLPointCloud2(meshData->cloud, *pc);
 
     int vertex_size = meshData->cloud.height * meshData->cloud.width;

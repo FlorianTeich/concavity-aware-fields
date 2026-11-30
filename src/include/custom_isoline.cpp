@@ -108,11 +108,12 @@ void isolines(
 
     //Remove double entries
     typedef typename Eigen::MatrixXd::Scalar LScalar;
-    typedef typename Eigen::MatrixXd::Scalar LInt;
+    typedef typename Eigen::MatrixXi::Scalar LInt;
     typedef Eigen::Matrix<LInt, Eigen::Dynamic, 1> LIVec;
     typedef Eigen::Matrix<LScalar, Eigen::Dynamic, Eigen::Dynamic> LMat;
     typedef Eigen::Matrix<LInt, Eigen::Dynamic, Eigen::Dynamic> LIMat;
     LIVec dummy1, dummy2;
+    LIMat isoE_int = isoE.cast<LInt>();
 
     //igl::remove_duplicate_vertices(LMat(isoV), LIMat(isoE),
     //                               1.0e-7, isoV, dummy1, dummy2, isoE);
@@ -122,8 +123,9 @@ void isolines(
     //myfile << isoV;
     //myfile.close();
 
-    igl::remove_duplicate_vertices(LMat(isoV), LIMat(isoE),
-                                   1.0e-7, isoV, dummy1, dummy2, isoE);
+    igl::remove_duplicate_vertices(LMat(isoV), isoE_int,
+                                   1.0e-7, isoV, dummy1, dummy2, isoE_int);
+    isoE = isoE_int.cast<LScalar>();
 
 }
 

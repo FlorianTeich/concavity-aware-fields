@@ -295,12 +295,19 @@ void get_separate_lines(Eigen::MatrixXi &isoE, std::vector<int> &isoF, std::vect
 
     //std::cout << "isoline_path: " << isoline_path.rows() << " x " << isoline_path.cols() << std::endl;
 
-    for (int i = 0; i < max_id; i++) {
+    for (int i = 0; i <= max_id; i++) {
+        // Some contour levels can have no contours. Do not treat an empty
+        // level as a single contour when looking for its first element.
+        if (id_to_isolines[i].empty())
+            continue;
         if (id_to_isolines[i].size() > 1) {
             /// Multiple isolines for this id
             if (i > 0) {
                 /// Not the very first id
-                if (id_to_isolines[i - 1].size() > 1) {
+                if (id_to_isolines[i - 1].empty()) {
+                    for (int j = 0; j < id_to_isolines[i].size(); j++)
+                        isoline_path(i, j) = id_to_isolines[i][j];
+                } else if (id_to_isolines[i - 1].size() > 1) {
                     /// Multiple isolines for previous id
                     std::vector<int> prev_isoline_candidates = id_to_isolines[i - 1];
                     std::vector<int> curr_isoline_candidates = id_to_isolines[i];
@@ -346,7 +353,9 @@ void get_separate_lines(Eigen::MatrixXi &isoE, std::vector<int> &isoF, std::vect
             /// Single isolines for this id
             if (i > 0) {
                 /// Not the very first id
-                if (id_to_isolines[i - 1].size() > 1) {
+                if (id_to_isolines[i - 1].empty()) {
+                    isoline_path(i, 0) = id_to_isolines[i][0];
+                } else if (id_to_isolines[i - 1].size() > 1) {
                     /// Multiple isolines for previous id
                     std::vector<double> score;
                     for (auto prev_isoline: id_to_isolines[i - 1]) {

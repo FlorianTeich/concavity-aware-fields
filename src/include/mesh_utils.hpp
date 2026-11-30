@@ -7,6 +7,7 @@
 #include <pcl/common/common.h>
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
+#include <pcl/PolygonMesh.h>
 #include <boost/graph/adjacency_list.hpp>
 #include <pcl/io/obj_io.h>
 
@@ -182,7 +183,7 @@ bool
 connIsConvex(const Eigen::Vector3f &source_centroid, const Eigen::Vector3f &target_centroid,
              const Eigen::Vector3f &source_normal, const Eigen::Vector3f &target_normal, float &normal_angle);
 
-void meshToGraph(pcl::PointCloud<pcl::PointNormal>::Ptr cloud, pcl::PolygonMeshPtr meshData, Graph &g,
+void meshToGraph(pcl::PointCloud<pcl::PointNormal>::Ptr cloud, pcl::PolygonMesh::Ptr meshData, Graph &g,
                  std::vector<boost::graph_traits<Graph>::vertex_descriptor> &vertex_list,
                  std::vector<boost::graph_traits<Graph>::edge_descriptor> &edge_list);
 
@@ -213,10 +214,10 @@ MCPCSegment(Graph &g, int ransac_iterations, std::vector<boost::graph_traits<Gra
             std::vector<boost::graph_traits<Graph>::edge_descriptor> &edge_list,
             std::set<boost::graph_traits<Graph>::edge_descriptor> &concave_edges, double min_cut_score);
 
-void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXd &V, Eigen::MatrixXd &F,
+void mesh2EigenAndCloud(pcl::PolygonMesh::Ptr &mesh, Eigen::MatrixXd &V, Eigen::MatrixXd &F,
                         pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud);
 
-void mesh2EigenAndCloud(pcl::PolygonMeshPtr &mesh, Eigen::MatrixXf &V, Eigen::MatrixXf &F,
+void mesh2EigenAndCloud(pcl::PolygonMesh::Ptr &mesh, Eigen::MatrixXf &V, Eigen::MatrixXf &F,
                         pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud);
 
 void smoothOutliers(Eigen::MatrixXf &PV1, int k);
@@ -225,7 +226,7 @@ void normalizeCurvature(Eigen::MatrixXf &PV1);
 
 Eigen::MatrixXf normalizeCurvatureAndCopy(Eigen::MatrixXf &PV1);
 
-void computeVertexNormals(pcl::PolygonMeshPtr &meshData, pcl::PointCloud<pcl::PointNormal>::Ptr &pc, bool inversion);
+void computeVertexNormals(pcl::PolygonMesh::Ptr &meshData, pcl::PointCloud<pcl::PointNormal>::Ptr &pc, bool inversion);
 
 const char *helpmessage_cpc_mesh_adjacency = "\n\
 -- MCPC - Mesh-CPC Segmentation -- :\n\

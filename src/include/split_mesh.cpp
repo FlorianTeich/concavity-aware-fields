@@ -502,8 +502,12 @@ void get_strip(FaceGraph &g, std::vector<int> &candidate_faces, Eigen::MatrixXi 
     contours_unsorted.push_back(contour);
     contours_unsorted.erase(contours_unsorted.begin());
 
-    strip1 = contours_unsorted[0];
-    strip2 = contours_unsorted[1];
+    strip1.clear();
+    strip2.clear();
+    if (!contours_unsorted.empty())
+        strip1 = contours_unsorted[0];
+    if (contours_unsorted.size() > 1)
+        strip2 = contours_unsorted[1];
 }
 
 /**
@@ -858,6 +862,11 @@ void valid_cuts(Eigen::MatrixXd &V, Eigen::MatrixXd &N, Eigen::MatrixXi &F, Eige
     }
 
     std::sort(sorted_scores.rbegin(), sorted_scores.rend());
+
+    // There may be no usable isolines (for example, on a small or nearly
+    // convex mesh). In that case there is nothing to evaluate or cut.
+    if (sorted_scores.empty())
+        return;
 
     /// First create FaceGraph
     std::set<boost::graph_traits<FaceGraph>::vertex_descriptor> vertex_blacklist;

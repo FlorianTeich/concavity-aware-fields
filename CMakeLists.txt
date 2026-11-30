@@ -1,9 +1,6 @@
-cmake_minimum_required(VERSION 3.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.16)
 
 project(ConcavityAwareFields)
-
-set(ENV{CC} gcc-7)
-set(ENV{CXX} g++-7)
 
 find_program(CCACHE_FOUND ccache)
 if(CCACHE_FOUND)
@@ -11,7 +8,7 @@ if(CCACHE_FOUND)
     SET_PROPERTY(GLOBAL PROPERTY RULE_LAUNCH_LINK ccache)
 endif(CCACHE_FOUND)
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -19,7 +16,6 @@ set( CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/cmake )
 
 set(BUILD_TESTING OFF CACHE BOOL "Build the testing tree.")
 
-SET(CMAKE_CXX_FLAGS -pthread)
 
 option(LIBIGL_USE_STATIC_LIBRARY     "Use libigl as static library" OFF)
 option(LIBIGL_WITH_ANTTWEAKBAR       "Use AntTweakBar"    OFF)
@@ -41,28 +37,29 @@ option(LIBIGL_WITH_VIEWER            "Use OpenGL viewer"  ON)
 option(LIBIGL_WITH_IMGUI             "Use imgui menu"     ON)
 option(LIBIGL_WITH_XML               "Use XML"            OFF)
 
-option(BUILD_DOC "Build documentation" ON)
+option(BUILD_DOC "Build documentation" OFF)
 
 set(OpenGL_GL_PREFERENCE "LEGACY")
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
-find_package(Boost COMPONENTS program_options REQUIRED)
-find_package(PCL 1.10 EXACT REQUIRED)
-find_package(VTK REQUIRED)
+find_package(Boost CONFIG COMPONENTS filesystem program_options REQUIRED)
+find_package(Eigen3 CONFIG REQUIRED)
+find_package(PCL 1.10 REQUIRED)
 find_package(glfw3 REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLUT REQUIRED)
 find_package(GLEW REQUIRED)
 find_package(X11 REQUIRED)
 find_package(SPQR REQUIRED)
-find_package(Ceres REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(Threads REQUIRED)
-find_package(Doxygen REQUIRED)
-find_package(Sphinx REQUIRED)
+find_package(tinyxml2 CONFIG REQUIRED)
+if(BUILD_DOC)
+    find_package(Doxygen REQUIRED)
+    find_package(Sphinx REQUIRED)
+endif()
 find_package(yaml-cpp REQUIRED)
-find_package(GTK2 2.6 REQUIRED gtk)
 find_package(CGAL REQUIRED)
 find_package(CGAL REQUIRED COMPONENTS Core)
 find_package(LIBIGL REQUIRED)
@@ -201,14 +198,15 @@ set(CGAL_DO_NOT_WARN_ABOUT_CMAKE_BUILD_TYPE TRUE)
 
 message(STATUS "LIBIGL INCLUDE DIR: ${LIBIGL_INCLUDE_DIR}")
 message(STATUS "LIBIGL EXTRA DIR: ${LIBIGL_EXTRA_LIBRARIES}")
+get_target_property(EIGEN3_INCLUDE_DIRS Eigen3::Eigen INTERFACE_INCLUDE_DIRECTORIES)
 
-include(${VTK_USE_FILE})
-include( ${CGAL_USE_FILE} )
 include_directories(
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/compat
         ${INCLUDE_DIRECTORIES}
         ${SPQR_INCLUDES}
         ${PYTHON_INCLUDE_DIRS}
         ${LIBIGL_INCLUDE_DIR}
+        ${EIGEN3_INCLUDE_DIRS}
         ${LIBIGL_INCLUDE_DIR}/../external/glad/include
         ${LIBIGL_EXTRA_LIBRARIES}
         ${PCL_INCLUDE_DIRS}
@@ -219,16 +217,15 @@ include_directories(
         ${GLFW3_INCLUDE_DIRS}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/include
         ${LIBIGL_EXTERNAL}
-        ${GTK2_INCLUDE_DIRS}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/superquadric_fitting/include
         ${LIBIGL_EXTERNAL}
-        ${CERES_INCLUDES})
+        )
 
 link_directories(${PCL_LIBRARY_DIRS} /usr/local/lib)
 add_definitions(${PCL_DEFINITIONS})
 
-if ( CMAKE_COMPILER_IS_GNUCC )
-    set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wall")
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall")
 endif()
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} \
@@ -236,8 +233,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} \
     -pthread -lXcursor -lGLEW -lGL \
     -lGLU -lX11 -lXxf86vm -lXrandr \
     -lpthread -fPIC -lXi -lm -lstdc++fs \
-    -fopenmp -lboost_program_options \
-    -lboost_system -lboost_filesystem")
+    -fopenmp")
 
 ###############
 # LIBRARIES
@@ -247,21 +243,23 @@ add_library(cpc_lib src/include/cpc.cpp)
 add_library(merge src/include/merge2.cpp)
 add_library(sdf src/include/sdf.cpp)
 add_library(custom_isoline src/include/custom_isoline.cpp)
+target_link_libraries(custom_isoline PUBLIC igl::igl_core)
 add_library(split_mesh SHARED src/include/split_mesh.cpp)
 add_library(basic_mesh_functions src/include/basic_mesh_functions.cpp)
 add_library(get_separate_lines src/include/get_separate_lines.cpp)
 add_library(create_laplacian src/include/create_laplacian.cpp)
 add_library(submesh src/include/submesh.cpp)
 add_library(mesh_utils src/include/mesh_utils.cpp)
-add_library(tinyxml_lib src/include/tinyxml2.cpp)
 
 target_link_libraries(cpc_lib ${PCL_LIBRARIES} merge)
 target_include_directories(basic_mesh_functions PUBLIC "${LIBIGL_INCLUDE_DIR}/../external/eigen")
-target_link_libraries(basic_mesh_functions ${SPQR_LIBRARIES} igl::core custom_isoline)
+target_link_libraries(basic_mesh_functions ${SPQR_LIBRARIES} igl::igl_core custom_isoline)
 target_include_directories(create_laplacian PUBLIC "${LIBIGL_INCLUDE_DIR}/../external/eigen")
-target_link_libraries(create_laplacian igl::core basic_mesh_functions get_separate_lines)
+target_link_libraries(create_laplacian igl::igl_core basic_mesh_functions get_separate_lines)
 target_link_libraries(mesh_utils ${PCL_LIBRARIES})
 target_link_libraries(merge sdf)
+target_link_libraries(sdf PUBLIC CGAL::CGAL igl::igl_core)
+target_link_libraries(split_mesh PUBLIC CGAL::CGAL igl::igl_core)
 
 ###############
 # EXECUTABLES
@@ -272,18 +270,37 @@ add_executable(caf_segmentation src/conc_aware/conc_aware.cpp)
 target_include_directories(caf_segmentation PUBLIC "${LIBIGL_INCLUDE_DIR}/../external/eigen")
 target_link_libraries(caf_segmentation ${Boost_LIBRARIES}
         merge
+        Boost::filesystem
         Boost::program_options
-        tinyxml_lib
-        igl::core
-        igl::opengl
-        igl::opengl_glfw
-        igl::opengl_glfw_imgui
+        tinyxml2::tinyxml2
+        igl::igl_core
+        OpenGL::GL
+        GLEW::GLEW
+        glfw
         create_laplacian
         basic_mesh_functions
         get_separate_lines
         split_mesh
         cpc_lib
         submesh)
+
+# Modern packaged libigl exports its core target without the former ImGui
+# viewer target. In that case, build the Dear ImGui core and GLFW/OpenGL3
+# backends from a source checkout supplied by the user.
+if(NOT TARGET igl::opengl_glfw_imgui)
+    set(IMGUI_SOURCE_DIR "" CACHE PATH "Path to a Dear ImGui source checkout")
+    if(NOT EXISTS "${IMGUI_SOURCE_DIR}/imgui.h")
+        message(FATAL_ERROR "Modern libigl needs Dear ImGui sources; set IMGUI_SOURCE_DIR to their directory")
+    endif()
+    target_include_directories(caf_segmentation PRIVATE "${IMGUI_SOURCE_DIR}")
+    target_sources(caf_segmentation PRIVATE
+        "${IMGUI_SOURCE_DIR}/imgui.cpp"
+        "${IMGUI_SOURCE_DIR}/imgui_draw.cpp"
+        "${IMGUI_SOURCE_DIR}/imgui_tables.cpp"
+        "${IMGUI_SOURCE_DIR}/imgui_widgets.cpp"
+        "${IMGUI_SOURCE_DIR}/backends/imgui_impl_glfw.cpp"
+        "${IMGUI_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
+endif()
 
 #add_subdirectory ("src")
 #add_subdirectory ("docs")
@@ -292,6 +309,7 @@ target_link_libraries(caf_segmentation ${Boost_LIBRARIES}
 #get_target_property(PUBLIC_HEADER_DIR src INTERFACE_INCLUDE_DIRECTORIES)
 #file(GLOB_RECURSE PUBLIC_HEADERS ${PUBLIC_HEADER_DIR}/*.hpp)
 
+if(BUILD_DOC)
 set(DOXYGEN_INPUT_DIR ${PROJECT_SOURCE_DIR}/src)
 set(DOXYGEN_OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen)
 set(DOXYGEN_INDEX_FILE ${DOXYGEN_OUTPUT_DIR}/html/index.html)
@@ -318,4 +336,5 @@ add_custom_target(Sphinx ALL
         ${SPHINX_SOURCE} ${SPHINX_BUILD}
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
         COMMENT "Generating documentation with Sphinx")
+endif()
 

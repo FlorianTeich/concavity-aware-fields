@@ -103,7 +103,7 @@ void cpc(Eigen::MatrixXd &V, Eigen::MatrixXi &F, Eigen::MatrixXd &label,
         supervoxel_tmp.centroid_ = centroid_tmp;
         supervoxel_tmp.normal_ = normal_tmp;
 
-        pcl::Supervoxel<PointT>::Ptr supervoxel_tmp_ptr = boost::make_shared<pcl::Supervoxel<PointT>>(supervoxel_tmp);
+        pcl::Supervoxel<PointT>::Ptr supervoxel_tmp_ptr = std::make_shared<pcl::Supervoxel<PointT>>(supervoxel_tmp);
 
         supervoxel_clusters[i] = supervoxel_tmp_ptr;
 

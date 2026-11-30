@@ -19,9 +19,11 @@
 
 #include <igl/opengl/glfw/background_window.h>
 #include <igl/opengl/glfw/Viewer.h>
+#include <imgui.h>
+#define AddFontFromMemoryCompressedTTF(...) AddFontDefault()
 #include <igl/opengl/glfw/imgui/ImGuiMenu.h>
+#undef AddFontFromMemoryCompressedTTF
 #include <igl/opengl/glfw/imgui/ImGuiHelpers.h>
-#include <imgui/imgui.h>
 
 #include "custom_isoline.h"
 #include "basic_mesh_functions.h"
@@ -84,8 +86,8 @@ public:
   virtual void draw_custom_window() override
   {
     // Define next window position + size
-    ImGui::SetNextWindowPos(ImVec2(180.f * menu_scaling(), 10), ImGuiSetCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(300, 440), ImGuiSetCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(180.f * menu_scaling(), 10), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(300, 440), ImGuiCond_FirstUseEver);
     ImGui::Begin("Laplacian Segmentation", nullptr, ImGuiWindowFlags_NoSavedSettings);
 
     ///GUI:
@@ -258,6 +260,12 @@ int main (int argc, char ** argv){
               << desc << std::endl;
     return 0;
   }
+  if (vm.count("help"))
+  {
+    std::cout << "Boost program_options tester:" << std::endl
+              << desc << std::endl;
+    return 0;
+  }
   try{
       po::notify(vm);
   }catch(std::exception& e)
@@ -266,13 +274,6 @@ int main (int argc, char ** argv){
       return false;
   }
 
-  if (vm.count("help"))
-  {
-    /* print usage */
-    std::cout << "Boost program_options tester:" << std::endl
-              << desc << std::endl;
-    return 0;
-  }
   mesh_file = vm["file"].as<std::string>();
   std::string out = vm["out"].as<std::string>();
   beta = vm["beta"].as<double>();
@@ -429,7 +430,7 @@ int main (int argc, char ** argv){
           neigh_left_1_gs = isoline_gs[i - 1];
       }
 
-      if (i > 0){
+      if (i > 1){
         neigh_left_2_same_id = isoline_field_id[i] == isoline_field_id[i - 2];
         if (neigh_left_2_same_id)
           neigh_left_2_gs = isoline_gs[i - 2];
@@ -441,7 +442,7 @@ int main (int argc, char ** argv){
           neigh_right_1_gs = isoline_gs[i + 1];
       }
 
-      if (i < isoline_vertices.size() - 2){
+      if (i + 2 < isoline_vertices.size()){
         neigh_right_2_same_id = isoline_field_id[i] == isoline_field_id[i + 2];
         if (neigh_right_2_same_id)
           neigh_right_2_gs = isoline_gs[i + 2];
@@ -787,6 +788,11 @@ int main (int argc, char ** argv){
 
   };
 
+  if (vm.count("nogui")) {
+    f();
+    return 0;
+  }
+
     //if (vm.count("nogui")){
 
     //f();
@@ -809,7 +815,9 @@ int main (int argc, char ** argv){
 
     // Attach a custom menu
     CustomMenu menu;
-    viewer.plugins.push_back(&menu);
+    igl::opengl::glfw::imgui::ImGuiPlugin imgui_plugin;
+    imgui_plugin.widgets.push_back(&menu);
+    viewer.plugins.push_back(&imgui_plugin);
 
     menu.visualization_choices = {"Standard", "Field", "Field Gradient", "Concavity"};
     menu.visualization_choice = 0;
